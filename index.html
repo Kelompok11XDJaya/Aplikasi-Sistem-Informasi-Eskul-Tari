@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITA DRAMAGA - Sistem Informasi Tari SMAN 1 Dramaga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* Latar belakang pink sangat muda */
+        }
+        .btn-primary {
+            @apply bg-pink-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-pink-600 transition duration-300 shadow-md;
+        }
+        .btn-secondary {
+            @apply bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition duration-300;
+        }
+        .btn-danger {
+            @apply bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-600 transition duration-300 shadow-md;
+        }
+        .card {
+            @apply bg-white p-6 rounded-xl shadow-lg;
+        }
+        .modal-backdrop {
+            @apply fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50;
+        }
+        .modal-content {
+            @apply bg-white p-8 rounded-2xl shadow-2xl w-full max-w-lg transform transition-all;
+        }
+        .fc-daygrid-day.fc-day-today {
+            background-color: #fbcfe8 !important; /* Warna pink untuk hari ini di kalender */
+        }
+        .fc-event {
+            cursor: pointer;
+        }
+    </style>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+</head>
+<body class="text-gray-800">
+
+    <div id="app-container">
+        <!-- Konten aplikasi akan dirender di sini oleh JavaScript -->
+    </div>
+
+    <script>
+        // ===================================================================================
+        // DATABASE SIMULASI (Data akan reset jika halaman di-refresh)
+        // ===================================================================================
+        const state = {
+            currentUser: null,
+            currentPage: 'login',
+            kuota: 25,
+            pembina: [
+                { id: 1, nama: 'Ibu Anisa, S.Pd.', jabatan: 'Pembina Utama', kontak: '0812-xxxx-xxxx' }
+            ],
+            siswa: [
+                { id: 1, nis: '1001', nama: 'Zahrah Fadhilah', kelas: 'XD', kontak: '0813-xxxx-xxxx', password: 'tari jaya!', status: 'aktif' },
+                { id: 2, nis: '1002', nama: 'M. Farrel Aqil', kelas: 'XD', kontak: '0814-xxxx-xxxx', password: 'tari jaya!', status: 'aktif' },
+                { id: 3, nis: '1003', nama: 'Anindya', kelas: 'XII Bahasa', kontak: '0815-xxxx-xxxx', password: 'tari jaya!', status: 'pending' },
+                { id: 4, nis: '1004', nama: 'Virgiana Cesea', kelas: 'XD', kontak: '0814-xxxx-xxxx', password: 'tari jaya!', status: 'aktif' },
+            ],
+            jadwal: [
+                { id: 'j1', title: 'Latihan Hari Ini!', date: '2025-09-11', description: 'Latihan di Aula Sekolah jam 15:30 (Tes Absensi).' },
+                { id: 'j2', title: 'Latihan Rutin', date: '2025-08-28', description: 'Latihan di Aula Sekolah jam 15:30.' },
+                { id: 'j3', title: 'Pentas Seni', date: '2025-09-15', description: 'Tampil di acara HUT Sekolah.' },
+                { id: 'j4', title: 'Lomba FLS2N', date: '2025-09-20', description: 'Lomba tingkat kabupaten.' },
+            ],
+            absensi: [
+                { nis: '1001', tanggal: '2025-08-21', status: 'hadir' },
+                { nis: '1002', tanggal: '2025-08-21', status: 'hadir' },
+                { nis: '1001', tanggal: '2025-08-28', status: 'hadir' },
+            ],
+            pengumuman: [
+                { id: 1, judul: 'Jadwal Latihan Tambahan', isi: 'Diberitahukan kepada seluruh anggota, akan diadakan latihan tambahan pada hari Sabtu, 30 Agustus 2025 pukul 09:00 di aula.', tanggal: '2025-08-26' },
+                { id: 2, judul: 'Kostum untuk Pentas Seni', isi: 'Harap mempersiapkan kostum tari tradisional masing-masing untuk acara pentas seni. Hubungi ketua untuk detailnya.', tanggal: '2025-08-25' },
+            ],
+            galeri: [
+                { id: 4, url: 'https://placehold.co/600x400/be185d/ffffff?text=Foto+Baru', caption: 'Foto candid latihan', diunggahOleh: 'M. Farrel Aqil', status: 'pending' },
+            ],
+            forum: [
+                { 
+                    id: 1, 
+                    topik: 'Ide Gerakan Baru untuk Tari Kreasi?', 
+                    isi: 'Hai teman-teman, ada ide gerakan baru yang bisa kita eksplorasi untuk penampilan berikutnya? Mungkin yang lebih modern?',
+                    oleh: 'Zahrah Fadhilah', 
+                    tanggal: '2025-09-01',
+                    balasan: [
+                        { id: 1, oleh: 'M. Farrel Aqil', isi: 'Bagaimana kalau kita coba gabungkan dengan gerakan kontemporer?', tanggal: '2025-09-01' },
+                        { id: 2, oleh: 'Admin', isi: 'Ide bagus, coba diskusikan saat latihan berikutnya ya!', tanggal: '2025-09-02' }
+                    ]
+                },
+                { 
+                    id: 2, 
+                    topik: 'Referensi Musik Pengiring Tari Saman', 
+                    isi: 'Ada yang punya rekomendasi musik yang energik untuk mengiringi tari saman? Boleh share link youtubenya.',
+                    oleh: 'M. Farrel Aqil', 
+                    tanggal: '2025-09-03',
+                    balasan: []
+                }
+            ]
+        };
+
+        // ===================================================================================
+        // FUNGSI UTAMA & RENDER
+        // ===================================================================================
+        const appContainer = document.getElementById('app-container');
+
+        function render() {
+            appContainer.innerHTML = ''; // Kosongkan konten sebelum render
+            switch (state.currentPage) {
+                case 'login':
+                    appContainer.innerHTML = createLoginPage();
+                    break;
+                case 'adminDashboard':
+                    appContainer.innerHTML = createAdminDashboard();
+                    initAdminListeners();
+                    renderAdminContent('dashboard');
+                    break;
+                case 'memberDashboard':
+                    appContainer.innerHTML = createMemberDashboard();
+                    initMemberListeners();
+                    renderMemberContent('dashboard');
+                    break;
+            }
+        }
+
+        function navigate(page) {
+            state.currentPage = page;
+            render();
+        }
+        
+        // ===================================================================================
+        // HALAMAN LOGIN
+        // ===================================================================================
+        function createLoginPage() {
+            return `
+                <div class="min-h-screen flex flex-col items-center justify-center bg-pink-50 p-4">
+                    <div class="w-full max-w-md text-center">
+                        <i class="fas fa-female text-6xl text-pink-500 mb-4" style="transform: scaleX(-1);"></i>
+                        <i class="fas fa-female text-6xl text-pink-500 mb-4"></i>
+                        <h1 class="text-4xl font-bold text-pink-800">SITA DRAMAGA</h1>
+                        <p class="text-pink-600 mb-8">Sistem Informasi Tari SMAN 1 Dramaga</p>
+                        
+                        <div class="card space-y-4">
+                            <!-- Form Login Anggota -->
+                            <form id="member-login-form" class="space-y-3">
+                                <h2 class="text-xl font-semibold text-gray-700">Login Anggota</h2>
+                                <input type="text" id="nis" placeholder="Nomor Induk Siswa (NIS)" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400" required>
+                                <input type="password" id="member-password" placeholder="Password" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400" required>
+                                <button type="submit" class="btn-primary w-full">Login sebagai Anggota</button>
+                            </form>
+                            
+                            <div class="relative flex py-2 items-center">
+                                <div class="flex-grow border-t border-gray-300"></div>
+                                <span class="flex-shrink mx-4 text-gray-400">atau</span>
+                                <div class="flex-grow border-t border-gray-300"></div>
+                            </div>
+                            
+                            <!-- Form Login Admin -->
+                            <form id="admin-login-form" class="space-y-3">
+                                <h2 class="text-xl font-semibold text-gray-700">Login Admin</h2>
+                                <input type="password" id="admin-password" placeholder="Password Admin" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-400" required>
+                                <button type="submit" class="btn-primary w-full bg-pink-700 hover:bg-pink-800">Login sebagai Admin</button>
+                            </form>
+                             <div class="mt-4 text-center">
+                                <a href="#" id="register-link" class="text-pink-600 hover:underline">Belum punya akun? Daftar di sini!</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function showRegistrationModal() {
+            const modalHTML = `
+                <div id="register-modal" class="modal-backdrop">
+                    <div class="modal-content">
+                        <h2 class="text-2xl font-bold mb-4 text-pink-700">Pendaftaran Anggota Baru</h2>
+                        <form id="registration-form">
+                            <input type="text" id="reg-nama" placeholder="Nama Lengkap" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="reg-nis" placeholder="NIS" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="reg-kelas" placeholder="Kelas" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="reg-kontak" placeholder="No. HP (WhatsApp)" class="w-full p-2 border rounded mb-2" required>
+                            <input type="password" id="reg-password" placeholder="Buat Password" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="reg-kode" placeholder="Kode Pendaftaran" class="w-full p-2 border rounded mb-4" required>
+                            <div class="flex justify-end space-x-2">
+                                <button type="button" id="cancel-register" class="btn-secondary">Batal</button>
+                                <button type="submit" class="btn-primary">Daftar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            document.getElementById('registration-form').addEventListener('submit', handleRegistration);
+            document.getElementById('cancel-register').addEventListener('click', () => document.getElementById('register-modal').remove());
+        }
+
+        function handleRegistration(e) {
+            e.preventDefault();
+            const kode = document.getElementById('reg-kode').value;
+            if (kode.toLowerCase() !== 'admin tari jaya') {
+                showNotification('Kode pendaftaran salah!', 'error');
+                return;
+            }
+            
+            const newSiswa = {
+                id: state.siswa.length + 1,
+                nis: document.getElementById('reg-nis').value,
+                nama: document.getElementById('reg-nama').value,
+                kelas: document.getElementById('reg-kelas').value,
+                kontak: document.getElementById('reg-kontak').value,
+                password: document.getElementById('reg-password').value,
+                status: 'pending'
+            };
+
+            if (state.siswa.find(s => s.nis === newSiswa.nis)) {
+                 showNotification('NIS sudah terdaftar.', 'error');
+                 return;
+            }
+            
+            state.siswa.push(newSiswa);
+            document.getElementById('register-modal').remove();
+            showNotification('Pendaftaran berhasil! Menunggu verifikasi admin.', 'success');
+        }
+
+        // ===================================================================================
+        // DASHBOARD ADMIN
+        // ===================================================================================
+        function createAdminDashboard() {
+            return `
+                <div class="flex h-screen bg-gray-100">
+                    <!-- Sidebar -->
+                    <div class="w-64 bg-pink-800 text-white flex flex-col p-4">
+                        <div class="text-center mb-8">
+                            <i class="fas fa-user-shield text-4xl"></i>
+                            <h2 class="text-2xl font-bold mt-2">Admin Panel</h2>
+                            <p class="text-sm text-pink-200">SITA DRAMAGA</p>
+                        </div>
+                        <nav id="admin-nav" class="flex flex-col space-y-2">
+                            <a href="#" data-content="dashboard" class="admin-nav-link active"><i class="fas fa-tachometer-alt w-6"></i> Dashboard</a>
+                            <a href="#" data-content="anggota" class="admin-nav-link"><i class="fas fa-users w-6"></i> Manajemen Anggota</a>
+                            <a href="#" data-content="absensi" class="admin-nav-link"><i class="fas fa-clipboard-list w-6"></i> Rekapan Absensi</a>
+                            <a href="#" data-content="jadwal" class="admin-nav-link"><i class="fas fa-calendar-alt w-6"></i> Jadwal Kegiatan</a>
+                            <a href="#" data-content="pengumuman" class="admin-nav-link"><i class="fas fa-bullhorn w-6"></i> Pengumuman</a>
+                            <a href="#" data-content="galeri" class="admin-nav-link"><i class="fas fa-images w-6"></i> Galeri</a>
+                            <a href="#" data-content="forum" class="admin-nav-link"><i class="fas fa-comments w-6"></i> Forum</a>
+                        </nav>
+                        <button id="admin-logout" class="mt-auto btn-primary bg-pink-600 hover:bg-pink-700">Logout</button>
+                    </div>
+                    <!-- Main Content -->
+                    <div id="admin-content" class="flex-1 p-8 overflow-y-auto">
+                        <!-- Konten dinamis admin -->
+                    </div>
+                </div>
+                <style>
+                    .admin-nav-link {
+                        @apply flex items-center px-4 py-2 rounded-lg text-pink-100 hover:bg-pink-700 transition;
+                    }
+                    .admin-nav-link.active {
+                        @apply bg-pink-900 font-semibold;
+                    }
+                </style>
+            `;
+        }
+
+        function renderAdminContent(contentName, topicId = null) {
+            const contentArea = document.getElementById('admin-content');
+            if (!contentArea) return;
+
+            document.querySelectorAll('#admin-nav .admin-nav-link').forEach(link => {
+                link.classList.toggle('active', link.dataset.content === contentName);
+            });
+
+            switch (contentName) {
+                case 'dashboard':
+                    const pendingSiswa = state.siswa.filter(s => s.status === 'pending').length;
+                    const pendingFoto = state.galeri.filter(g => g.status === 'pending').length;
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Dashboard Admin</h1>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="card text-center">
+                                <i class="fas fa-users text-4xl text-pink-500 mb-2"></i>
+                                <p class="text-5xl font-bold">${state.siswa.filter(s => s.status === 'aktif').length}</p>
+                                <p class="text-gray-500">Anggota Aktif</p>
+                            </div>
+                            <div class="card text-center">
+                                <i class="fas fa-user-plus text-4xl text-yellow-500 mb-2"></i>
+                                <p class="text-5xl font-bold">${pendingSiswa}</p>
+                                <p class="text-gray-500">Pendaftar Baru</p>
+                            </div>
+                            <div class="card text-center">
+                                <i class="fas fa-image text-4xl text-blue-500 mb-2"></i>
+                                <p class="text-5xl font-bold">${pendingFoto}</p>
+                                <p class="text-gray-500">Foto Menunggu Persetujuan</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'anggota':
+                    contentArea.innerHTML = `
+                        <div class="flex justify-between items-center mb-6">
+                            <h1 class="text-3xl font-bold text-pink-800">Manajemen Anggota</h1>
+                            <button id="btn-add-member" class="btn-primary"><i class="fas fa-plus mr-2"></i>Tambah Anggota Baru</button>
+                        </div>
+                        <h2 class="text-xl font-semibold mb-2">Pendaftar Baru (Menunggu Verifikasi)</h2>
+                        <div class="card mb-6">
+                            <table class="w-full text-left">
+                                <thead><tr class="border-b"><th class="p-2">NIS</th><th class="p-2">Nama</th><th class="p-2">Kelas</th><th class="p-2">Aksi</th></tr></thead>
+                                <tbody>
+                                    ${state.siswa.filter(s => s.status === 'pending').map(s => `
+                                        <tr class="border-b">
+                                            <td class="p-2">${s.nis}</td>
+                                            <td class="p-2">${s.nama}</td>
+                                            <td class="p-2">${s.kelas}</td>
+                                            <td class="p-2"><button class="btn-primary text-sm py-1 px-2" data-action="verify" data-nis="${s.nis}">Verifikasi</button></td>
+                                        </tr>
+                                    `).join('') || '<tr><td colspan="4" class="p-2 text-center text-gray-500">Tidak ada pendaftar baru.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                        <h2 class="text-xl font-semibold mb-2">Daftar Anggota Aktif</h2>
+                        <div class="card">
+                            <table class="w-full text-left">
+                                <thead><tr class="border-b"><th class="p-2">NIS</th><th class="p-2">Nama</th><th class="p-2">Kelas</th><th class="p-2">Kontak</th><th class="p-2">Aksi</th></tr></thead>
+                                <tbody>
+                                    ${state.siswa.filter(s => s.status === 'aktif').map(s => `
+                                        <tr class="border-b">
+                                            <td class="p-2">${s.nis}</td>
+                                            <td class="p-2">${s.nama}</td>
+                                            <td class="p-2">${s.kelas}</td>
+                                            <td class="p-2">${s.kontak}</td>
+                                            <td class="p-2"><button class="btn-danger py-1 px-2 text-xs" data-action="delete" data-nis="${s.nis}"><i class="fas fa-trash-alt"></i> Hapus</button></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    break;
+                case 'absensi':
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Rekapan Absensi</h1>
+                        <div class="card">
+                           <div class="flex justify-between items-center mb-4">
+                                <input type="date" id="filter-tanggal-absensi" class="p-2 border rounded-lg" value="${new Date().toISOString().slice(0,10)}">
+                                <button id="print-rekap" class="btn-primary"><i class="fas fa-print mr-2"></i>Cetak Laporan</button>
+                           </div>
+                           <div id="rekap-absensi-table"></div>
+                        </div>
+                    `;
+                    document.getElementById('filter-tanggal-absensi').addEventListener('change', renderRekapAbsensi);
+                    document.getElementById('print-rekap').addEventListener('click', () => showNotification('Fitur cetak laporan sedang dalam pengembangan.', 'info'));
+                    renderRekapAbsensi();
+                    break;
+                case 'jadwal':
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Jadwal Kegiatan</h1>
+                        <p class="text-gray-600 mb-4">Klik pada sebuah kegiatan untuk mengedit atau menghapusnya.</p>
+                        <div class="card">
+                           <button id="tambah-jadwal-btn" class="btn-primary mb-4">Tambah Jadwal Baru</button>
+                           <div id="admin-calendar"></div>
+                        </div>
+                    `;
+                    initAdminCalendar();
+                    document.getElementById('tambah-jadwal-btn').addEventListener('click', showAddJadwalModal);
+                    break;
+                case 'pengumuman':
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Manajemen Pengumuman</h1>
+                        <div class="card mb-6">
+                            <h2 class="text-xl font-semibold mb-4">Buat Pengumuman Baru</h2>
+                            <form id="form-pengumuman" class="space-y-3">
+                                <input type="text" id="judul-pengumuman" placeholder="Judul" class="w-full p-2 border rounded" required>
+                                <textarea id="isi-pengumuman" placeholder="Isi pengumuman..." class="w-full p-2 border rounded" rows="4" required></textarea>
+                                <button type="submit" class="btn-primary">Publikasikan</button>
+                            </form>
+                        </div>
+                        <h2 class="text-xl font-semibold mb-2">Daftar Pengumuman</h2>
+                        <div id="list-pengumuman" class="space-y-4">
+                            ${state.pengumuman.map(p => `
+                                <div class="card">
+                                    <h3 class="font-bold">${p.judul}</h3>
+                                    <p class="text-sm text-gray-500 mb-2">Dipublikasikan pada ${p.tanggal}</p>
+                                    <p>${p.isi}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    document.getElementById('form-pengumuman').addEventListener('submit', handleAddPengumuman);
+                    break;
+                case 'galeri':
+                     contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Manajemen Galeri</h1>
+                        <h2 class="text-xl font-semibold mb-2">Foto Menunggu Persetujuan</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                            ${state.galeri.filter(g => g.status === 'pending').map(g => `
+                                <div class="card">
+                                    <img src="${g.url}" alt="${g.caption}" class="w-full h-48 object-cover rounded-lg mb-2">
+                                    <p class="font-semibold">${g.caption}</p>
+                                    <p class="text-sm text-gray-500">Diunggah oleh: ${g.diunggahOleh}</p>
+                                    <div class="flex justify-end space-x-2 mt-2">
+                                        <button class="btn-secondary text-sm py-1 px-2" onclick="handleApproval('${g.id}', 'ditolak')">Tolak</button>
+                                        <button class="btn-primary text-sm py-1 px-2" onclick="handleApproval('${g.id}', 'disetujui')">Setujui</button>
+                                    </div>
+                                </div>
+                            `).join('') || '<p class="text-gray-500 col-span-3">Tidak ada foto yang menunggu persetujuan.</p>'}
+                        </div>
+                        <h2 class="text-xl font-semibold mb-2">Semua Foto di Galeri</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                             ${state.galeri.filter(g => g.status === 'disetujui').map(g => `
+                                <div class="card">
+                                    <img src="${g.url}" alt="${g.caption}" class="w-full h-48 object-cover rounded-lg mb-2">
+                                    <p class="font-semibold">${g.caption}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    break;
+                case 'forum':
+                    if (topicId) {
+                        contentArea.innerHTML = createForumTopicView(topicId, 'admin');
+                    } else {
+                        contentArea.innerHTML = createForumListView('admin');
+                    }
+                    break;
+            }
+        }
+        
+        // ===================================================================================
+        // DASHBOARD ANGGOTA
+        // ===================================================================================
+        function createMemberDashboard() {
+            return `
+                <div class="flex h-screen bg-gray-100">
+                    <!-- Sidebar -->
+                    <div class="w-64 bg-pink-600 text-white flex flex-col p-4">
+                        <div class="text-center mb-8">
+                            <i class="fas fa-user text-4xl"></i>
+                            <h2 class="text-2xl font-bold mt-2">${state.currentUser.nama}</h2>
+                            <p class="text-sm text-pink-200">${state.currentUser.kelas}</p>
+                        </div>
+                        <nav id="member-nav" class="flex flex-col space-y-2">
+                            <a href="#" data-content="dashboard" class="member-nav-link active"><i class="fas fa-home w-6"></i> Beranda</a>
+                            <a href="#" data-content="absensi" class="member-nav-link"><i class="fas fa-check-circle w-6"></i> Absensi</a>
+                            <a href="#" data-content="jadwal" class="member-nav-link"><i class="fas fa-calendar-alt w-6"></i> Kalender</a>
+                            <a href="#" data-content="galeri" class="member-nav-link"><i class="fas fa-images w-6"></i> Galeri</a>
+                            <a href="#" data-content="forum" class="member-nav-link"><i class="fas fa-comments w-6"></i> Forum Diskusi</a>
+                        </nav>
+                        <button id="member-logout" class="mt-auto btn-primary bg-pink-700 hover:bg-pink-800">Logout</button>
+                    </div>
+                    <!-- Main Content -->
+                    <div id="member-content" class="flex-1 p-8 overflow-y-auto">
+                        <!-- Konten dinamis anggota -->
+                    </div>
+                </div>
+                <style>
+                    .member-nav-link {
+                        @apply flex items-center px-4 py-2 rounded-lg text-pink-100 hover:bg-pink-500 transition;
+                    }
+                    .member-nav-link.active {
+                        @apply bg-pink-700 font-semibold;
+                    }
+                </style>
+            `;
+        }
+        
+        function renderMemberContent(contentName, topicId = null) {
+            const contentArea = document.getElementById('member-content');
+            if (!contentArea) return;
+
+            document.querySelectorAll('#member-nav .member-nav-link').forEach(link => {
+                link.classList.toggle('active', link.dataset.content === contentName);
+            });
+
+            switch (contentName) {
+                case 'dashboard':
+                    const today = new Date().toISOString().slice(0,10);
+                    const jadwalHariIni = state.jadwal.find(j => j.date === today);
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Selamat Datang, ${state.currentUser.nama}!</h1>
+                        
+                        ${jadwalHariIni ? `
+                        <div class="card bg-pink-100 border-l-4 border-pink-500 mb-6">
+                            <h2 class="text-xl font-semibold text-pink-800">Kegiatan Hari Ini!</h2>
+                            <p class="font-bold text-lg">${jadwalHariIni.title}</p>
+                            <p>${jadwalHariIni.description}</p>
+                        </div>
+                        ` : ''}
+
+                        <h2 class="text-2xl font-semibold mb-4">Papan Pengumuman</h2>
+                        <div class="space-y-4">
+                            ${state.pengumuman.slice(0, 3).map(p => `
+                                <div class="card">
+                                    <h3 class="font-bold text-lg text-pink-700">${p.judul}</h3>
+                                    <p class="text-sm text-gray-500 mb-2">Dipublikasikan pada ${p.tanggal}</p>
+                                    <p>${p.isi}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    break;
+                case 'absensi':
+                    const todayAbsen = new Date().toISOString().slice(0,10);
+                    const sudahAbsen = state.absensi.find(a => a.nis === state.currentUser.nis && a.tanggal === todayAbsen);
+                    const adaJadwal = state.jadwal.find(j => j.date === todayAbsen);
+
+                    let absensiHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Absensi Kehadiran</h1>
+                    `;
+                    if (adaJadwal) {
+                        if (sudahAbsen) {
+                            absensiHTML += `<div class="card text-center bg-green-100">
+                                <i class="fas fa-check-circle text-5xl text-green-500 mb-4"></i>
+                                <h2 class="text-2xl font-bold text-green-800">Anda Sudah Absen Hari Ini</h2>
+                                <p class="text-gray-600">Terima kasih atas kehadiranmu!</p>
+                            </div>`;
+                        } else {
+                            absensiHTML += `<div class="card text-center">
+                                <h2 class="text-2xl font-bold mb-4">Absen untuk Latihan Hari Ini</h2>
+                                <p class="mb-6">Klik tombol di bawah untuk mencatat kehadiranmu.</p>
+                                <button id="btn-absen" class="btn-primary text-lg px-8 py-4">KLIK UNTUK ABSEN</button>
+                            </div>`;
+                        }
+                    } else {
+                         absensiHTML += `<div class="card text-center bg-gray-100">
+                            <i class="fas fa-info-circle text-5xl text-gray-400 mb-4"></i>
+                            <h2 class="text-2xl font-bold text-gray-700">Tidak Ada Jadwal Latihan Hari Ini</h2>
+                        </div>`;
+                    }
+                    
+                    // Rekap Absensi Pribadi
+                    const myAbsensi = state.absensi.filter(a => a.nis === state.currentUser.nis);
+                    const totalPertemuan = [...new Set(state.absensi.map(a => a.tanggal))].length;
+                    const persentaseHadir = totalPertemuan > 0 ? ((myAbsensi.length / totalPertemuan) * 100).toFixed(0) : 0;
+
+                    absensiHTML += `
+                        <div class="card mt-8">
+                            <h2 class="text-2xl font-semibold mb-4">Rekap Kehadiran Saya</h2>
+                            <p class="text-lg">Total Kehadiran: <span class="font-bold text-pink-600">${myAbsensi.length}</span> dari ${totalPertemuan} pertemuan.</p>
+                            <p class="text-lg">Persentase Kehadiran: <span class="font-bold text-pink-600">${persentaseHadir}%</span></p>
+                        </div>
+                    `;
+                    contentArea.innerHTML = absensiHTML;
+                    if (adaJadwal && !sudahAbsen) {
+                        document.getElementById('btn-absen').addEventListener('click', handleAbsen);
+                    }
+                    break;
+                case 'jadwal':
+                    contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Kalender Kegiatan</h1>
+                        <div class="card">
+                           <div id="member-calendar"></div>
+                        </div>
+                    `;
+                    initMemberCalendar();
+                    break;
+                case 'galeri':
+                     contentArea.innerHTML = `
+                        <h1 class="text-3xl font-bold mb-6 text-pink-800">Galeri Kegiatan</h1>
+                        <div class="card mb-6">
+                            <h2 class="text-xl font-semibold mb-4">Unggah Foto Baru</h2>
+                            <form id="form-upload-foto" class="space-y-4">
+                                <div>
+                                    <label for="foto-file" class="block mb-2 text-sm font-medium text-gray-900">Pilih file foto</label>
+                                    <input type="file" id="foto-file" class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none" accept="image/*" required>
+                                </div>
+                                <input type="text" id="foto-caption" placeholder="Keterangan foto" class="w-full p-2 border rounded" required>
+                                <button type="submit" class="btn-primary">Unggah Foto</button>
+                            </form>
+                            <p class="text-xs text-gray-500 mt-2">Catatan: Foto akan ditampilkan setelah disetujui admin.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                             ${state.galeri.filter(g => g.status === 'disetujui').map(g => `
+                                <div class="card overflow-hidden">
+                                    <img src="${g.url}" alt="${g.caption}" class="w-full h-56 object-cover rounded-lg mb-4">
+                                    <p class="font-semibold text-lg">${g.caption}</p>
+                                    <p class="text-sm text-gray-500">Diunggah oleh: ${g.diunggahOleh}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    document.getElementById('form-upload-foto').addEventListener('submit', handleUploadFoto);
+                    break;
+                case 'forum':
+                    if (topicId) {
+                        contentArea.innerHTML = createForumTopicView(topicId, 'member');
+                    } else {
+                        contentArea.innerHTML = createForumListView('member');
+                    }
+                    break;
+            }
+        }
+        
+        // ===================================================================================
+        // HANDLER & LOGIC
+        // ===================================================================================
+        function initListeners() {
+            document.body.addEventListener('submit', e => {
+                if (e.target.id === 'member-login-form') {
+                    e.preventDefault();
+                    const nis = document.getElementById('nis').value;
+                    const password = document.getElementById('member-password').value;
+                    const user = state.siswa.find(s => s.nis === nis && s.password === password);
+                    if (user) {
+                        if (user.status === 'aktif') {
+                            state.currentUser = user;
+                            navigate('memberDashboard');
+                        } else {
+                            showNotification('Akun Anda belum diverifikasi oleh admin.', 'error');
+                        }
+                    } else {
+                        showNotification('NIS atau password salah.', 'error');
+                    }
+                }
+                if (e.target.id === 'admin-login-form') {
+                    e.preventDefault();
+                    const password = document.getElementById('admin-password').value;
+                    if (password === '20022010') {
+                        state.currentUser = { role: 'admin', nama: 'Admin' };
+                        navigate('adminDashboard');
+                    } else {
+                        showNotification('Password admin salah.', 'error');
+                    }
+                }
+            });
+            
+            document.body.addEventListener('click', e => {
+                if(e.target.id === 'register-link') {
+                    e.preventDefault();
+                    showRegistrationModal();
+                }
+            });
+        }
+        
+        function initAdminListeners() {
+            document.getElementById('admin-logout').addEventListener('click', () => {
+                state.currentUser = null;
+                navigate('login');
+            });
+            document.getElementById('admin-nav').addEventListener('click', e => {
+                e.preventDefault();
+                const link = e.target.closest('a');
+                if (link) {
+                    renderAdminContent(link.dataset.content);
+                }
+            });
+             const contentArea = document.getElementById('admin-content');
+             if(contentArea) {
+                contentArea.addEventListener('click', e => {
+                    const target = e.target.closest('button');
+                    if (!target) return;
+
+                    const action = target.dataset.action;
+                    const nis = target.dataset.nis;
+
+                    if (action === 'verify') {
+                        verifySiswa(nis);
+                    } else if (action === 'delete') {
+                        const member = state.siswa.find(s => s.nis === nis);
+                        showDeleteConfirmModal(member);
+                    } else if (target.id === 'btn-add-member') {
+                        showAddMemberModal();
+                    } else {
+                       handleForumClick(e);
+                    }
+                });
+             }
+        }
+
+        function initMemberListeners() {
+            document.getElementById('member-logout').addEventListener('click', () => {
+                state.currentUser = null;
+                navigate('login');
+            });
+            document.getElementById('member-nav').addEventListener('click', e => {
+                e.preventDefault();
+                const link = e.target.closest('a');
+                if (link) {
+                    renderMemberContent(link.dataset.content);
+                }
+            });
+            document.getElementById('member-content').addEventListener('click', handleForumClick);
+        }
+        
+        function verifySiswa(nis) {
+            const siswa = state.siswa.find(s => s.nis === nis);
+            if (siswa) {
+                siswa.status = 'aktif';
+                showNotification(`${siswa.nama} berhasil diverifikasi.`, 'success');
+                renderAdminContent('anggota');
+            }
+        }
+
+        function showAddMemberModal() {
+            const modalHTML = `
+                <div id="add-member-modal" class="modal-backdrop">
+                    <div class="modal-content">
+                        <h2 class="text-2xl font-bold mb-4 text-pink-700">Tambah Anggota Baru</h2>
+                        <form id="form-add-member">
+                            <input type="text" id="add-nama" placeholder="Nama Lengkap" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="add-nis" placeholder="NIS" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="add-kelas" placeholder="Kelas" class="w-full p-2 border rounded mb-2" required>
+                            <input type="text" id="add-kontak" placeholder="No. HP" class="w-full p-2 border rounded mb-2" required>
+                            <input type="password" id="add-password" placeholder="Password" class="w-full p-2 border rounded mb-4" required>
+                            <div class="flex justify-end space-x-2">
+                                <button type="button" class="btn-secondary" onclick="document.getElementById('add-member-modal').remove()">Batal</button>
+                                <button type="submit" class="btn-primary">Simpan Anggota</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            document.getElementById('form-add-member').addEventListener('submit', handleAddMember);
+        }
+
+        function handleAddMember(e) {
+            e.preventDefault();
+            const newMember = {
+                id: Date.now(),
+                nis: document.getElementById('add-nis').value,
+                nama: document.getElementById('add-nama').value,
+                kelas: document.getElementById('add-kelas').value,
+                kontak: document.getElementById('add-kontak').value,
+                password: document.getElementById('add-password').value,
+                status: 'aktif'
+            };
+            if (state.siswa.find(s => s.nis === newMember.nis)) {
+                showNotification('NIS sudah ada!', 'error');
+                return;
+            }
+            state.siswa.push(newMember);
+            document.getElementById('add-member-modal').remove();
+            showNotification('Anggota baru berhasil ditambahkan.', 'success');
+            renderAdminContent('anggota');
+        }
+
+        function showDeleteConfirmModal(member) {
+             const modalHTML = `
+                <div id="delete-confirm-modal" class="modal-backdrop">
+                    <div class="modal-content text-center">
+                        <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+                        <h2 class="text-2xl font-bold mb-2">Anda Yakin?</h2>
+                        <p class="text-gray-600 mb-6">Anda akan menghapus anggota bernama <strong>${member.nama}</strong>. Tindakan ini tidak dapat dibatalkan.</p>
+                        <div class="flex justify-center space-x-4">
+                            <button type="button" class="btn-secondary" onclick="document.getElementById('delete-confirm-modal').remove()">Batal</button>
+                            <button type="button" id="confirm-delete-btn" class="btn-danger">Ya, Hapus</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            document.getElementById('confirm-delete-btn').onclick = () => {
+                state.siswa = state.siswa.filter(s => s.nis !== member.nis);
+                document.getElementById('delete-confirm-modal').remove();
+                showNotification(`${member.nama} telah dihapus.`, 'success');
+                renderAdminContent('anggota');
+            };
+        }
+        
+        function renderRekapAbsensi() {
+            const tableContainer = document.getElementById('rekap-absensi-table');
+            const filterTanggal = document.getElementById('filter-tanggal-absensi').value;
+            
+            let tableHTML = `
+                <table class="w-full text-left">
+                    <thead><tr class="border-b"><th class="p-2">NIS</th><th class="p-2">Nama</th><th class="p-2">Kelas</th><th class="p-2">Status Kehadiran</th></tr></thead>
+                    <tbody>
+            `;
+            const anggotaAktif = state.siswa.filter(s => s.status === 'aktif');
+            if (anggotaAktif.length === 0) {
+                tableHTML += '<tr><td colspan="4" class="p-4 text-center text-gray-500">Belum ada anggota aktif.</td></tr>';
+            } else {
+                anggotaAktif.forEach(siswa => {
+                    const absensi = state.absensi.find(a => a.nis === siswa.nis && a.tanggal === filterTanggal);
+                    const status = absensi ? '<span class="text-green-600 font-semibold">Hadir</span>' : '<span class="text-red-600 font-semibold">Tidak Hadir</span>';
+                    tableHTML += `
+                        <tr class="border-b">
+                            <td class="p-2">${siswa.nis}</td>
+                            <td class="p-2">${siswa.nama}</td>
+                            <td class="p-2">${siswa.kelas}</td>
+                            <td class="p-2">${status}</td>
+                        </tr>
+                    `;
+                });
+            }
+            tableHTML += '</tbody></table>';
+            tableContainer.innerHTML = tableHTML;
+        }
+
+        function initAdminCalendar() {
+            var calendarEl = document.getElementById('admin-calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,listWeek'
+                },
+                events: state.jadwal,
+                locale: 'id',
+                editable: true,
+                eventClick: function(info) {
+                    showEditJadwalModal(info.event);
+                }
+            });
+            calendar.render();
+        }
+
+        function initMemberCalendar() {
+            var calendarEl = document.getElementById('member-calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,listWeek'
+                },
+                events: state.jadwal,
+                locale: 'id',
+                eventClick: function(info) {
+                    showNotification(`${info.event.title}: ${info.event.extendedProps.description}`, 'info');
+                }
+            });
+            calendar.render();
+        }
+        
+        function showAddJadwalModal() {
+            const modalHTML = `
+                <div id="jadwal-modal" class="modal-backdrop">
+                    <div class="modal-content">
+                        <h2 class="text-2xl font-bold mb-4 text-pink-700">Tambah Jadwal Baru</h2>
+                        <form id="form-jadwal">
+                            <input type="text" id="jadwal-title" placeholder="Nama Kegiatan" class="w-full p-2 border rounded mb-2" required>
+                            <input type="date" id="jadwal-date" class="w-full p-2 border rounded mb-2" required>
+                            <textarea id="jadwal-desc" placeholder="Deskripsi singkat" class="w-full p-2 border rounded mb-4"></textarea>
+                            <div class="flex justify-end space-x-2">
+                                <button type="button" id="cancel-jadwal" class="btn-secondary">Batal</button>
+                                <button type="submit" class="btn-primary">Simpan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            document.getElementById('form-jadwal').addEventListener('submit', handleAddJadwal);
+            document.getElementById('cancel-jadwal').addEventListener('click', () => document.getElementById('jadwal-modal').remove());
+        }
+
+        function showEditJadwalModal(event) {
+            const modalHTML = `
+                <div id="edit-jadwal-modal" class="modal-backdrop">
+                    <div class="modal-content">
+                        <h2 class="text-2xl font-bold mb-4 text-pink-700">Edit Jadwal Kegiatan</h2>
+                        <form id="form-edit-jadwal" data-event-id="${event.id}">
+                            <input type="text" id="edit-jadwal-title" placeholder="Nama Kegiatan" value="${event.title}" class="w-full p-2 border rounded mb-2" required>
+                            <input type="date" id="edit-jadwal-date" value="${event.startStr}" class="w-full p-2 border rounded mb-2" required>
+                            <textarea id="edit-jadwal-desc" placeholder="Deskripsi singkat" class="w-full p-2 border rounded mb-4">${event.extendedProps.description || ''}</textarea>
+                            <div class="flex justify-between">
+                                <button type="button" id="delete-jadwal" class="btn-danger">Hapus Jadwal</button>
+                                <div class="space-x-2">
+                                    <button type="button" id="cancel-edit-jadwal" class="btn-secondary">Batal</button>
+                                    <button type="submit" class="btn-primary">Simpan Perubahan</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            document.getElementById('form-edit-jadwal').addEventListener('submit', handleUpdateJadwal);
+            document.getElementById('delete-jadwal').addEventListener('click', handleDeleteJadwal);
+            document.getElementById('cancel-edit-jadwal').addEventListener('click', () => document.getElementById('edit-jadwal-modal').remove());
+        }
+
+        function handleAddJadwal(e) {
+            e.preventDefault();
+            const newJadwal = {
+                id: 'j' + Date.now(),
+                title: document.getElementById('jadwal-title').value,
+                date: document.getElementById('jadwal-date').value,
+                description: document.getElementById('jadwal-desc').value,
+            };
+            state.jadwal.push(newJadwal);
+            document.getElementById('jadwal-modal').remove();
+            showNotification('Jadwal baru berhasil ditambahkan!', 'success');
+            renderAdminContent('jadwal');
+        }
+
+        function handleUpdateJadwal(e) {
+            e.preventDefault();
+            const form = e.target;
+            const eventId = form.dataset.eventId;
+            const eventToUpdate = state.jadwal.find(j => j.id === eventId);
+            if (eventToUpdate) {
+                eventToUpdate.title = document.getElementById('edit-jadwal-title').value;
+                eventToUpdate.date = document.getElementById('edit-jadwal-date').value;
+                eventToUpdate.description = document.getElementById('edit-jadwal-desc').value;
+            }
+            document.getElementById('edit-jadwal-modal').remove();
+            showNotification('Jadwal berhasil diperbarui!', 'success');
+            renderAdminContent('jadwal');
+        }
+
+        function handleDeleteJadwal(e) {
+            const form = e.target.closest('form');
+            const eventId = form.dataset.eventId;
+            state.jadwal = state.jadwal.filter(j => j.id !== eventId);
+            document.getElementById('edit-jadwal-modal').remove();
+            showNotification('Jadwal berhasil dihapus.', 'success');
+            renderAdminContent('jadwal');
+        }
+        
+        function handleAddPengumuman(e) {
+            e.preventDefault();
+            const newPengumuman = {
+                id: state.pengumuman.length + 1,
+                judul: document.getElementById('judul-pengumuman').value,
+                isi: document.getElementById('isi-pengumuman').value,
+                tanggal: new Date().toISOString().slice(0,10)
+            };
+            state.pengumuman.unshift(newPengumuman); // Tambah di awal array
+            showNotification('Pengumuman berhasil dipublikasikan!', 'success');
+            renderAdminContent('pengumuman');
+        }
+
+        function handleApproval(id, status) {
+            const foto = state.galeri.find(g => g.id == id);
+            if (foto) {
+                foto.status = status;
+                showNotification(`Foto telah ${status}.`, 'success');
+                renderAdminContent('galeri');
+            }
+        }
+
+        function handleAbsen() {
+            const today = new Date().toISOString().slice(0,10);
+            state.absensi.push({
+                nis: state.currentUser.nis,
+                tanggal: today,
+                status: 'hadir'
+            });
+            showNotification('Absensi berhasil!', 'success');
+            renderMemberContent('absensi');
+        }
+
+        function handleUploadFoto(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('foto-file');
+            const caption = document.getElementById('foto-caption').value;
+            const file = fileInput.files[0];
+
+            if (!file) {
+                showNotification('Silakan pilih file foto terlebih dahulu.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const newFoto = {
+                    id: Date.now(),
+                    url: event.target.result, // Menggunakan data URL dari file reader
+                    caption: caption,
+                    diunggahOleh: state.currentUser.nama,
+                    status: 'pending'
+                };
+                state.galeri.push(newFoto);
+                showNotification('Foto berhasil diunggah! Menunggu persetujuan admin.', 'success');
+                document.getElementById('form-upload-foto').reset();
+            };
+            
+            reader.readAsDataURL(file); // Membaca file sebagai data URL
+        }
+
+        // ===================================================================================
+        // FORUM LOGIC
+        // ===================================================================================
+        function createForumListView(role) {
+            return `
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-pink-800">Forum Diskusi</h1>
+                    <button id="btn-create-topic" class="btn-primary"><i class="fas fa-plus mr-2"></i>Buat Topik Baru</button>
+                </div>
+                <div class="space-y-4">
+                    ${state.forum.map(topic => `
+                        <div class="card flex justify-between items-center">
+                            <div>
+                                <a href="#" class="text-xl font-bold text-pink-700 hover:underline" data-action="view-topic" data-topic-id="${topic.id}">${topic.topik}</a>
+                                <p class="text-sm text-gray-500">Oleh ${topic.oleh} pada ${topic.tanggal} &bull; ${topic.balasan.length} balasan</p>
+                            </div>
+                            ${role === 'admin' ? `<button class="btn-danger py-1 px-2 text-xs" data-action="delete-topic" data-topic-id="${topic.id}"><i class="fas fa-trash"></i> Hapus</button>` : ''}
+                        </div>
+                    `).join('') || '<p class="text-center text-gray-500">Belum ada topik diskusi. Jadilah yang pertama!</p>'}
+                </div>
+            `;
+        }
+
+        function createForumTopicView(topicId, role) {
+            const topic = state.forum.find(t => t.id == topicId);
+            if (!topic) return '<p>Topik tidak ditemukan.</p>';
+
+            return `
+                <div class="mb-6">
+                    <button class="text-pink-600 hover:underline" data-action="back-to-forum"><i class="fas fa-arrow-left mr-2"></i>Kembali ke Forum</button>
+                </div>
+                <div class="card mb-6">
+                    <h1 class="text-3xl font-bold text-pink-800 mb-2">${topic.topik}</h1>
+                    <p class="text-sm text-gray-500 mb-4">Oleh ${topic.oleh} pada ${topic.tanggal}</p>
+                    <p class="text-gray-700 whitespace-pre-wrap">${topic.isi}</p>
+                </div>
+
+                <h2 class="text-2xl font-semibold mb-4">${topic.balasan.length} Balasan</h2>
+                <div class="space-y-4 mb-6">
+                    ${topic.balasan.map(reply => `
+                        <div class="card flex justify-between items-start">
+                            <div>
+                                <p class="font-bold text-pink-700">${reply.oleh}</p>
+                                <p class="text-sm text-gray-500 mb-2">${reply.tanggal}</p>
+                                <p class="text-gray-700">${reply.isi}</p>
+                            </div>
+                            ${role === 'admin' ? `<button class="btn-danger py-1 px-2 text-xs" data-action="delete-reply" data-topic-id="${topic.id}" data-reply-id="${reply.id}"><i class="fas fa-trash"></i></button>` : ''}
+                        </div>
+                    `).join('') || '<p class="text-gray-500">Belum ada balasan.</p>'}
+                </div>
+
+                <div class="card">
+                    <h3 class="text-xl font-semibold mb-4">Tulis Balasan Anda</h3>
+                    <form id="form-reply" data-topic-id="${topic.id}">
+                        <textarea id="reply-isi" class="w-full p-2 border rounded mb-3" rows="4" placeholder="Ketik balasan Anda di sini..." required></textarea>
+                        <button type="submit" class="btn-primary">Kirim Balasan</button>
+                    </form>
+                </div>
+            `;
+        }
+        
+        function handleForumClick(e) {
+            const target = e.target;
+            const action = target.dataset.action || target.closest('a')?.dataset.action || target.closest('button')?.dataset.action;
+
+            if (!action || !['view-topic', 'back-to-forum', 'delete-topic', 'delete-reply', 'create-topic'].includes(action) && target.id !== 'btn-create-topic') return;
+
+
+            e.preventDefault(); 
+            
+            const role = state.currentUser.role === 'admin' ? 'admin' : 'member';
+            const renderFn = role === 'admin' ? renderAdminContent : renderMemberContent;
+            
+            switch(action) {
+                case 'view-topic':
+                    const topicId = target.closest('[data-topic-id]').dataset.topicId;
+                    renderFn('forum', topicId);
+                    break;
+                case 'back-to-forum':
+                    renderFn('forum');
+                    break;
+                case 'delete-topic':
+                    const topicToDelete = target.closest('[data-topic-id]').dataset.topicId;
+                    handleDeleteTopic(topicToDelete);
+                    break;
+                case 'delete-reply':
+                    const replyToDelete = target.closest('[data-reply-id]').dataset;
+                    handleDeleteReply(replyToDelete.topicId, replyToDelete.replyId);
+                    break;
+            }
+            
+            if (target.id === 'btn-create-topic') {
+                showCreateTopicModal();
+            }
+
+            if (e.target.closest('form')?.id === 'form-reply') {
+                handleAddReply(e);
+            }
+        }
+        
+        function showCreateTopicModal() {
+            const modalHTML = `
+                <div id="topic-modal" class="modal-backdrop">
+                    <div class="modal-content">
+                        <h2 class="text-2xl font-bold mb-4 text-pink-700">Buat Topik Baru</h2>
+                        <form id="form-create-topic">
+                            <input type="text" id="topic-judul" placeholder="Judul Topik" class="w-full p-2 border rounded mb-3" required>
+                            <textarea id="topic-isi" placeholder="Jelaskan topik Anda..." class="w-full p-2 border rounded mb-4" rows="5" required></textarea>
+                            <div class="flex justify-end space-x-2">
+                                <button type="button" id="cancel-topic" class="btn-secondary">Batal</button>
+                                <button type="submit" class="btn-primary">Publikasikan Topik</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+            document.getElementById('form-create-topic').addEventListener('submit', handleCreateTopic);
+            document.getElementById('cancel-topic').addEventListener('click', () => document.getElementById('topic-modal').remove());
+        }
+
+        function handleCreateTopic(e) {
+            e.preventDefault();
+            const newTopic = {
+                id: Date.now(), // Unique ID
+                topik: document.getElementById('topic-judul').value,
+                isi: document.getElementById('topic-isi').value,
+                oleh: state.currentUser.nama,
+                tanggal: new Date().toISOString().slice(0,10),
+                balasan: []
+            };
+            state.forum.unshift(newTopic);
+            document.getElementById('topic-modal').remove();
+            showNotification('Topik baru berhasil dibuat!', 'success');
+            
+            const renderFn = state.currentUser.role === 'admin' ? renderAdminContent : renderMemberContent;
+            renderFn('forum');
+        }
+
+        function handleAddReply(e) {
+            e.preventDefault();
+            const form = e.target.closest('form');
+            const topicId = form.dataset.topicId;
+            const isi = form.querySelector('#reply-isi').value;
+            const topic = state.forum.find(t => t.id == topicId);
+
+            if(topic && isi) {
+                topic.balasan.push({
+                    id: Date.now(),
+                    oleh: state.currentUser.nama,
+                    isi: isi,
+                    tanggal: new Date().toISOString().slice(0,10)
+                });
+                showNotification('Balasan berhasil dikirim!', 'success');
+                const renderFn = state.currentUser.role === 'admin' ? renderAdminContent : renderMemberContent;
+                renderFn('forum', topicId);
+            }
+        }
+
+        function handleDeleteTopic(topicId) {
+            state.forum = state.forum.filter(t => t.id != topicId);
+            showNotification('Topik berhasil dihapus.', 'success');
+            renderAdminContent('forum');
+        }
+
+        function handleDeleteReply(topicId, replyId) {
+            const topic = state.forum.find(t => t.id == topicId);
+            if (topic) {
+                topic.balasan = topic.balasan.filter(r => r.id != replyId);
+                showNotification('Balasan berhasil dihapus.', 'success');
+                renderAdminContent('forum', topicId);
+            }
+        }
+
+
+        // ===================================================================================
+        // UTILITAS (Notifikasi)
+        // ===================================================================================
+        function showNotification(message, type = 'info') {
+            const colors = {
+                success: 'bg-green-500',
+                error: 'bg-red-500',
+                info: 'bg-blue-500'
+            };
+            const notification = document.createElement('div');
+            notification.className = `fixed top-5 right-5 ${colors[type]} text-white py-2 px-4 rounded-lg shadow-lg transform translate-x-full animate-slide-in-out z-50`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // CSS untuk animasi notifikasi
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes slide-in-out {
+                0% { transform: translateX(120%); }
+                15% { transform: translateX(0); }
+                85% { transform: translateX(0); }
+                100% { transform: translateX(120%); }
+            }
+            .animate-slide-in-out {
+                animation: slide-in-out 3s forwards;
+            }
+        `;
+        document.head.appendChild(style);
+
+
+        // ===================================================================================
+        // INISIALISASI APLIKASI
+        // ===================================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initListeners();
+            render();
+        });
+    </script>
+
+</body>
+</html>
+
